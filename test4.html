@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>食光机 - 今天吃什么？</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* 强制所有文字使用像素字体 */
+        button, input, div, span {
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+        }
+
+        /* Switch Lite 外壳 */
+        .console-body {
+            width: 380px;
+            height: 700px;
+            background: linear-gradient(145deg, #00c3e3 0%, #00a8c6 50%, #0089a8 100%);
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 
+                0 20px 60px rgba(0,0,0,0.5),
+                inset 0 2px 10px rgba(255,255,255,0.3),
+                inset 0 -5px 20px rgba(0,0,0,0.2);
+            position: relative;
+            border: 4px solid #007a94;
+        }
+        
+        /* 屏幕区域 */
+        .screen-bezel {
+            background: #1a1a1a;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            border: 3px solid #333;
+        }
+        
+        .screen {
+            background: #2d2d2d;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 4/3;
+        }
+        
+        /* 像素时钟 HUD */
+        .pixel-clock {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            border: 2px solid #fff;
+            text-shadow: 1px 1px 0 #000;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .time-icon {
+            font-size: 10px;
+        }
+        
+        /* 时段指示器 */
+        .period-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            border: 2px solid #fff;
+            text-shadow: 1px 1px 0 #000;
+            z-index: 10;
+            animation: pulse 2s infinite;
+        }
+        
+
+        
+        /* 老虎机滚筒区域 */
+        .slot-machine {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 50%, #87CEEB 100%);
+        }
+        
+        /* 像素云装饰 */
+        .cloud {
+            position: absolute;
+            opacity: 0.6;
+            animation: float 20s infinite linear;
+        }
+        
+        .cloud1 { top: 20%; left: -50px; animation-duration: 25s; }
+        .cloud2 { top: 60%; right: -30px; animation-duration: 30s; animation-direction: reverse; }
+        .cloud3 { top: 80%; left: -50px; animation-duration: 25s; }
+        .cloud4 { top: 20%; right: -50px; animation-duration: 25s; }
+
+        @keyframes float {
+            from { transform: translateX(0); }
+            to { transform: translateX(400px); }
+        }
+        
+        /* 食物显示框 */
+        .food-display {
+            width: 200px;
+            height: 200px;
+            background: linear-gradient(145deg, #8B4513 0%, #A0522D 50%, #8B4513 100%);
+            border: 6px solid #654321;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: 
+                inset 0 0 20px rgba(0,0,0,0.5),
+                0 10px 30px rgba(0,0,0,0.3);
+            image-rendering: pixelated;
+        }
+        
+        .food-display::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 10px;
+            background: #FFD700;
+            border: 3px solid #B8860B;
+            border-radius: 4px;
+        }
+        
+        .food-emoji {
+            font-size: 80px;
+            filter: drop-shadow(4px 4px 0 rgba(0,0,0,0.3));
+            animation: bounce 0.5s ease-in-out infinite alternate;
+            image-rendering: pixelated;
+        }
+        
+        @keyframes bounce {
+            from { transform: translateY(0) scale(1); }
+            to { transform: translateY(-10px) scale(1.1); }
+        }
+        
+        .food-name {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #fff;
+            text-align: center;
+            text-shadow: 3px 3px 0 #000;
+            line-height: 1.4;
+            padding: 0 10px;
+        }
+        
+        /* 滚动时的模糊效果 */
+        .rolling .food-emoji {
+            animation: rollBlur 0.1s linear infinite;
+            filter: blur(2px);
+        }
+        
+        @keyframes rollBlur {
+            0% { transform: translateY(-20px) scale(0.8); opacity: 0.5; }
+            50% { transform: translateY(0) scale(1.2); opacity: 1; }
+            100% { transform: translateY(20px) scale(0.8); opacity: 0.5; }
+        }
+        
+        /* 结果弹窗 */
+        .result-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .result-box {
+            background: linear-gradient(145deg, #ff6b6b 0%, #ee5a6f 100%);
+            border: 6px solid #fff;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-10deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        
+        .result-title {
+            font-size: 16px;
+            color: #fff;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #c44569;
+        }
+        
+        .result-food {
+            font-size: 60px;
+            margin: 20px 0;
+            filter: drop-shadow(4px 4px 0 rgba(0,0,0,0.3));
+            animation: victoryBounce 0.6s ease infinite alternate;
+        }
+        
+        @keyframes victoryBounce {
+            from { transform: scale(1) rotate(-5deg); }
+            to { transform: scale(1.2) rotate(5deg); }
+        }
+        
+        .result-text {
+            font-size: 14px;
+            color: #fff;
+            text-shadow: 2px 2px 0 #c44569;
+            margin-top: 15px;
+        }
+        
+        .close-btn {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: #fff;
+            color: #ff6b6b;
+            border: none;
+            border-radius: 6px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #c44569;
+            transition: all 0.1s;
+        }
+        
+        .close-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #c44569;
+        }
+        
+        /* 控制区域 */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        /* 十字键 */
+        .d-pad {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            opacity: 0.3;
+        }
+        
+        .d-pad::before,
+        .d-pad::after {
+            content: '';
+            position: absolute;
+            background: #333;
+            border-radius: 4px;
+        }
+        
+        .d-pad::before {
+            width: 40px;
+            height: 120px;
+            left: 40px;
+            top: 0;
+        }
+        
+        .d-pad::after {
+            width: 120px;
+            height: 40px;
+            left: 0;
+            top: 40px;
+        }
+        
+        /* AB 按钮区域 */
+        .action-buttons {
+            display: flex;
+            gap: 30px;
+            align-items: flex-end;
+        }
+        
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .btn-label {
+            color: #fff;
+            font-size: 14px;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+        }
+        
+        .game-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: none;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 
+                0 6px 0 rgba(0,0,0,0.3),
+                inset 0 -5px 10px rgba(0,0,0,0.2),
+                inset 0 5px 10px rgba(255,255,255,0.3);
+            transition: all 0.1s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .game-btn:active {
+            transform: translateY(6px);
+            box-shadow: 
+                0 0 0 rgba(0,0,0,0.3),
+                inset 0 -5px 10px rgba(0,0,0,0.2),
+                inset 0 5px 10px rgba(255,255,255,0.3);
+        }
+        
+        .btn-a {
+            background: linear-gradient(145deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: #fff;
+        }
+        
+        .btn-b {
+            background: linear-gradient(145deg, #feca57 0%, #ff9f43 100%);
+            color: #333;
+            width: 60px;
+            height: 60px;
+            font-size: 16px;
+        }
+        
+        /* 设置按钮 */
+        .settings-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(145deg, #74b9ff 0%, #0984e3 100%);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .settings-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 rgba(0,0,0,0.3);
+        }
+        
+        /* 音量控制 */
+        .volume-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(145deg, #a29bfe 0%, #6c5ce7 100%);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .volume-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 rgba(0,0,0,0.3);
+        }
+        
+        .volume-btn.muted {
+            background: linear-gradient(145deg, #636e72 0%, #2d3436 100%);
+        }
+        
+        /* 设置面板 */
+        .settings-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            border-radius: 26px;
+        }
+        
+        .settings-header {
+            color: #fff;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #ff6b6b;
+            padding: 10px;
+            border-bottom: 4px dashed #ff6b6b;
+        }
+        
+        .food-list {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 10px;
+        }
+        
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+        
+        .food-item-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            font-size: 12px;
+        }
+        
+        .delete-btn {
+            background: #ff6b6b;
+            color: #fff;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #c44569;
+        }
+        
+        .delete-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 0 0 #c44569;
+        }
+        
+        .add-food-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .food-input {
+            flex: 1;
+            padding: 12px;
+            border: 3px solid #ff6b6b;
+            border-radius: 6px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            background: #2d2d2d;
+            color: #fff;
+        }
+        
+        .food-input::placeholder {
+            color: #888;
+        }
+        
+        .add-btn {
+            padding: 12px 20px;
+            background: #00b894;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #00a085;
+        }
+        
+        .add-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #00a085;
+        }
+        
+        .period-selector {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .period-btn {
+            flex: 1;
+            min-width: 70px;
+            padding: 8px;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 6px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 9px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .period-btn.active {
+            background: #ff6b6b;
+            border-color: #fff;
+        }
+        
+        .close-settings {
+            padding: 15px;
+            background: #ff6b6b;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #c44569;
+        }
+        
+        .close-settings:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #c44569;
+        }
+        
+        /* 滚动条样式 */
+        .food-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .food-list::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+        }
+        
+        .food-list::-webkit-scrollbar-thumb {
+            background: #ff6b6b;
+            border-radius: 4px;
+        }
+        
+        /* 提示文字 */
+        .hint-text {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.8);
+            font-size: 10px;
+            text-align: center;
+            animation: blink 1.5s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        /* 响应式调整 */
+        @media (max-height: 800px) {
+            .console-body {
+                transform: scale(0.9);
+            }
+        }
+        
+        @media (max-height: 700px) {
+            .console-body {
+                transform: scale(0.85);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="console-body">
+        <div class="screen-bezel">
+            <div class="screen">
+                <div class="slot-machine" id="slotMachine">
+                    <!-- 像素云 -->
+                    <div class="cloud cloud1">☁️</div>
+                    <div class="cloud cloud2">☁️</div>
+                    <div class="cloud cloud3">☁️</div>
+                    <div class="cloud cloud4">☁️</div>
+                    
+                    <!-- 时段徽章 -->
+                    <div class="period-badge" id="periodBadge">🌅 早餐时间</div>
+                    
+                    <!-- 像素时钟 -->
+                    <div class="pixel-clock">
+                        <span class="time-icon">🕐</span>
+                        <span id="clock">07:00</span>
+                    </div>
+                    
+                    <!-- 食物显示 -->
+                    <div class="food-display" id="foodDisplay">
+                        <div class="food-emoji" id="foodEmoji">🍳</div>
+                        <div class="food-name" id="foodName">准备开始</div>
+                    </div>
+                </div>
+                
+                <!-- 结果弹窗 -->
+                <div class="result-modal" id="resultModal">
+                    <div class="result-box">
+                        <div class="result-title">🎉 </div>
+                        <div class="result-food" id="resultEmoji">🍜</div>
+                        <div class="result-text" id="resultText">拉面</div>
+                        <button class="close-btn" onclick="closeResult()">再抽一次</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 控制区 -->
+        <div class="controls">
+            <div class="d-pad"></div>
+            
+            <div class="action-buttons">
+                <div class="btn-group">
+                    <button class="game-btn btn-b" onclick="openSettings()" id="btnB">B</button>
+                    <span class="btn-label">设置</span>
+                </div>
+                <div class="btn-group">
+                    <button class="game-btn btn-a" onclick="startRoll()" id="btnA">A</button>
+                    <span class="btn-label">开始</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="hint-text">按 A 键即可开始^_^</div>
+        
+        <!-- 设置按钮 -->
+        <button class="settings-btn" onclick="openSettings()">⚙️</button>
+        
+        <!-- 音量按钮 -->
+        <button class="volume-btn" id="volumeBtn" onclick="toggleVolume()">🔊</button>
+        
+        <!-- 设置面板 -->
+        <div class="settings-panel" id="settingsPanel">
+            <div class="settings-header">⚙️ 食物背包</div>
+            
+            <div class="period-selector">
+                <button class="period-btn active" onclick="switchPeriod('morning')" data-period="morning">🌅 早餐</button>
+                <button class="period-btn" onclick="switchPeriod('lunch')" data-period="lunch">☀️ 午餐</button>
+                <button class="period-btn" onclick="switchPeriod('dinner')" data-period="dinner">🌆 晚餐</button>
+                <button class="period-btn" onclick="switchPeriod('night')" data-period="night">🌙 夜宵</button>
+            </div>
+            
+            <div class="add-food-section">
+                <input type="text" class="food-input" id="newFoodInput" placeholder="输入食物名称..." maxlength="10">
+                <button class="add-btn" onclick="addFood()">+ 添加</button>
+            </div>
+            
+            <div class="food-list" id="foodList">
+                <!-- 动态生成 -->
+            </div>
+            
+            <button class="close-settings" onclick="closeSettings()">返回游戏 (B)</button>
+        </div>
+    </div>
+
+    <script>
+        // 食物数据库
+        const defaultFoods = {
+            morning: [
+                { emoji: '🥟', name: '小笼包' },
+                { emoji: '🥣', name: '豆浆油条' },
+                { emoji: '🍳', name: '煎蛋三明治' },
+                { emoji: '🥪', name: '全麦吐司' },
+                { emoji: '🥛', name: '牛奶麦片' },
+                { emoji: '🥞', name: '松饼' },
+                { emoji: '🍜', name: '清汤面' },
+                { emoji: '🥚', name: '茶叶蛋' },
+                { emoji: '🌮', name: '鸡蛋灌饼' },
+                { emoji: '🥯', name: '贝果' },
+                { emoji: '🍙', name: '饭团' },
+                { emoji: '🥣', name: '皮蛋瘦肉粥' },
+                { emoji: '🍞', name: '菠萝包' },
+                { emoji: '🥟', name: '蒸饺' },
+                { emoji: '🍰', name: '蛋糕卷' }
+            ],
+            lunch: [
+                { emoji: '🍱', name: '日式便当' },
+                { emoji: '🍜', name: '牛肉面' },
+                { emoji: '🍛', name: '咖喱饭' },
+                { emoji: '🥗', name: '鸡胸肉沙拉' },
+                { emoji: '🍔', name: '汉堡套餐' },
+                { emoji: '🍕', name: '披萨' },
+                { emoji: '🥘', name: '麻辣烫' },
+                { emoji: '🍝', name: '意大利面' },
+                { emoji: '🍚', name: '盖浇饭' },
+                { emoji: '🥡', name: '中式快餐' },
+                { emoji: '🌯', name: '鸡肉卷' },
+                { emoji: '🍲', name: '砂锅米线' },
+                { emoji: '🥙', name: '肉夹馍' },
+                { emoji: '🍣', name: '寿司' },
+                { emoji: '🥪', name: '潜艇堡' }
+            ],
+            dinner: [
+                { emoji: '🍲', name: '火锅' },
+                { emoji: '🥘', name: '麻辣香锅' },
+                { emoji: '🍖', name: '烤肉' },
+                { emoji: '🦐', name: '海鲜大餐' },
+                { emoji: '🥩', name: '牛排' },
+                { emoji: '🍗', name: '烤鸡' },
+                { emoji: '🥟', name: '饺子宴' },
+                { emoji: '🍜', name: '拉面' },
+                { emoji: '🥡', name: '炒菜' },
+                { emoji: '🍛', name: '煲仔饭' },
+                { emoji: '🥘', name: '酸菜鱼' },
+                { emoji: '🍢', name: '烧烤' },
+                { emoji: '🥗', name: '轻食' },
+                { emoji: '🍝', name: '意面' },
+                { emoji: '🥙', name: '土耳其烤肉' }
+            ],
+            night: [
+                { emoji: '🍜', name: '泡面' },
+                { emoji: '🥟', name: '夜宵馄饨' },
+                { emoji: '🍢', name: '关东煮' },
+                { emoji: '🥡', name: '炒饭' },
+                { emoji: '🍕', name: '披萨' },
+                { emoji: '🍔', name: '汉堡' },
+                { emoji: '🌭', name: '热狗' },
+                { emoji: '🥪', name: '三明治' },
+                { emoji: '🍟', name: '薯条' },
+                { emoji: '🥚', name: '茶叶蛋' },
+                { emoji: '🍜', name: '酸辣粉' },
+                { emoji: '🥡', name: '炒面' },
+                { emoji: '🍢', name: '烤串' },
+                { emoji: '🥛', name: '牛奶燕麦' },
+                { emoji: '🍰', name: '蛋糕' }
+            ]
+        };
+        
+        // 从localStorage加载或初始化
+        let foods = JSON.parse(localStorage.getItem('pixelFoods')) || JSON.parse(JSON.stringify(defaultFoods));
+        let currentPeriod = 'morning';
+        let isRolling = false;
+        let currentFood = null;
+        let audioContext = null;
+        let isMuted = false;
+        let bgmOscillator = null;
+        let bgmGain = null;
+        
+        // 初始化
+        function init() {
+            updateClock();
+            setInterval(updateClock, 1000);
+            determinePeriod();
+            updateDisplay();
+            initAudio();
+            
+            // 键盘控制
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'KeyA' || e.code === 'Space') {
+                    e.preventDefault();
+                    startRoll();
+                } else if (e.code === 'KeyB' || e.code === 'Escape') {
+                    e.preventDefault();
+                    if (document.getElementById('settingsPanel').style.display === 'flex') {
+                        closeSettings();
+                    } else if (document.getElementById('resultModal').style.display === 'flex') {
+                        closeResult();
+                    } else {
+                        openSettings();
+                    }
+                }
+            });
+        }
+        
+        // 音频系统 (Web Audio API 8-bit音效)
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) {
+                console.log('Audio not supported');
+            }
+        }
+        
+        function playSound(type) {
+            if (!audioContext || isMuted) return;
+            
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            
+            const now = audioContext.currentTime;
+            
+            if (type === 'roll') {
+                // 滚动音效 - 快速上升音调
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(440, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'stop') {
+                // 停止音效 - 胜利音效
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            } else if (type === 'click') {
+                // 点击音效
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, now);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+        }
+        
+        function startBGM() {
+            if (!audioContext || isMuted || bgmOscillator) return;
+            
+            // 简单的8-bit BGM循环
+            const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63]; // C大调琶音
+            let noteIndex = 0;
+            
+            function playNextNote() {
+                if (!bgmOscillator || isMuted) return;
+                
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                
+                osc.type = 'triangle';
+                osc.frequency.value = notes[noteIndex];
+                gain.gain.value = 0.05;
+                
+                osc.start();
+                osc.stop(audioContext.currentTime + 0.2);
+                
+                noteIndex = (noteIndex + 1) % notes.length;
+                
+                setTimeout(playNextNote, 250);
+            }
+            
+            bgmOscillator = true; // 标记BGM正在播放
+            playNextNote();
+        }
+        
+        function stopBGM() {
+            bgmOscillator = false;
+        }
+        
+        function toggleVolume() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('volumeBtn');
+            if (isMuted) {
+                btn.textContent = '🔇';
+                btn.classList.add('muted');
+                stopBGM();
+            } else {
+                btn.textContent = '🔊';
+                btn.classList.remove('muted');
+                startBGM();
+            }
+        }
+        
+        // 时钟系统
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${hours}:${minutes}`;
+        }
+        
+        // 时段判断
+        function determinePeriod() {
+            const hour = new Date().getHours();
+            if (hour >= 6 && hour < 10) {
+                currentPeriod = 'morning';
+            } else if (hour >= 10 && hour < 14) {
+                currentPeriod = 'lunch';
+            } else if (hour >= 14 && hour < 21) {
+                currentPeriod = 'dinner';
+            } else {
+                currentPeriod = 'night';
+            }
+            updatePeriodBadge();
+        }
+        
+        function updatePeriodBadge() {
+            const badge = document.getElementById('periodBadge');
+            const periods = {
+                morning: { text: '🌅 早餐时间', class: 'period-morning' },
+                lunch: { text: '☀️ 午餐时间', class: 'period-lunch' },
+                dinner: { text: '🌆 晚餐时间', class: 'period-dinner' },
+                night: { text: '🌙 夜宵时间', class: 'period-night' }
+            };
+            
+            badge.textContent = periods[currentPeriod].text;
+            badge.className = 'period-badge ' + periods[currentPeriod].class;
+        }
+        
+        // 老虎机逻辑
+        function startRoll() {
+            if (isRolling) return;
+            if (document.getElementById('settingsPanel').style.display === 'flex') return;
+            if (document.getElementById('resultModal').style.display === 'flex') return;
+            
+            isRolling = true;
+            const display = document.getElementById('foodDisplay');
+            const emojiEl = document.getElementById('foodEmoji');
+            const nameEl = document.getElementById('foodName');
+            const periodFoods = foods[currentPeriod];
+            
+            display.classList.add('rolling');
+            
+            let rollCount = 0;
+            const maxRolls = 20;
+            const interval = setInterval(() => {
+                const randomFood = periodFoods[Math.floor(Math.random() * periodFoods.length)];
+                emojiEl.textContent = randomFood.emoji;
+                nameEl.textContent = randomFood.name;
+                playSound('roll');
+                
+                rollCount++;
+                if (rollCount >= maxRolls) {
+                    clearInterval(interval);
+                    finalizeRoll();
+                }
+            }, 100);
+        }
+        
+        function finalizeRoll() {
+            const periodFoods = foods[currentPeriod];
+            currentFood = periodFoods[Math.floor(Math.random() * periodFoods.length)];
+            
+            const display = document.getElementById('foodDisplay');
+            const emojiEl = document.getElementById('foodEmoji');
+            const nameEl = document.getElementById('foodName');
+            
+            display.classList.remove('rolling');
+            emojiEl.textContent = currentFood.emoji;
+            nameEl.textContent = currentFood.name;
+            
+            playSound('stop');
+            
+            setTimeout(() => {
+                showResult();
+                isRolling = false;
+            }, 500);
+        }
+        
+        function showResult() {
+            document.getElementById('resultEmoji').textContent = currentFood.emoji;
+            document.getElementById('resultText').textContent = currentFood.name;
+            document.getElementById('resultModal').style.display = 'flex';
+        }
+        
+        function closeResult() {
+            document.getElementById('resultModal').style.display = 'none';
+            playSound('click');
+        }
+        
+        function updateDisplay() {
+            if (!currentFood) {
+                const periodFoods = foods[currentPeriod];
+                currentFood = periodFoods[0];
+            }
+            document.getElementById('foodEmoji').textContent = currentFood.emoji;
+            document.getElementById('foodName').textContent = currentFood.name;
+        }
+        
+        // 设置面板
+        function openSettings() {
+            if (isRolling) return;
+            playSound('click');
+            document.getElementById('settingsPanel').style.display = 'flex';
+            renderFoodList();
+        }
+        
+        function closeSettings() {
+            playSound('click');
+            document.getElementById('settingsPanel').style.display = 'none';
+        }
+        
+        function switchPeriod(period) {
+            currentPeriod = period;
+            playSound('click');
+            
+            // 更新按钮状态
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.period === period) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            renderFoodList();
+            updatePeriodBadge();
+            
+            // 更新主屏幕显示
+            currentFood = foods[currentPeriod][0];
+            updateDisplay();
+        }
+        
+        function renderFoodList() {
+            const list = document.getElementById('foodList');
+            list.innerHTML = '';
+            
+            foods[currentPeriod].forEach((food, index) => {
+                const item = document.createElement('div');
+                item.className = 'food-item';
+                item.innerHTML = `
+                    <div class="food-item-info">
+                        <span style="font-size: 20px;">${food.emoji}</span>
+                        <span>${food.name}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteFood(${index})">删除</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+        
+        function addFood() {
+            const input = document.getElementById('newFoodInput');
+            const name = input.value.trim();
+            
+            if (!name) return;
+            
+            // 随机分配一个emoji
+            const emojis = ['🍜', '🍱', '🥟', '🍛', '🥗', '🍔', '🍕', '🥘', '🍝', '🍚', '🥡', '🌯', '🍲', '🥙', '🍣', '🥪', '🍖', '🦐', '🥩', '🍗', '🍢', '🥚', '🌮', '🥯', '🍙', '🍞', '🍰', '🥣', '🥛', '🥞', '🍳', '🥪'];
+            const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+            
+            foods[currentPeriod].push({ emoji, name });
+            saveFoods();
+            renderFoodList();
+            input.value = '';
+            playSound('click');
+        }
+        
+        function deleteFood(index) {
+            if (foods[currentPeriod].length <= 1) {
+                alert('至少保留一个食物选项！');
+                return;
+            }
+            foods[currentPeriod].splice(index, 1);
+            saveFoods();
+            renderFoodList();
+            playSound('click');
+        }
+        
+        function saveFoods() {
+            localStorage.setItem('pixelFoods', JSON.stringify(foods));
+        }
+        
+        // 启动
+        init();
+        
+        // 首次点击页面启动音频上下文（浏览器策略）
+        document.addEventListener('click', () => {
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            if (!isMuted && !bgmOscillator) {
+                startBGM();
+            }
+        }, { once: true });
+    </script>
+</body>
+</html>
